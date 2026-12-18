@@ -11,7 +11,7 @@
 # Reserved upstream -> effective rank 4, local-only forever, never published.
 id = "apothic_spawners"
 name = "Apothic Spawners"
-version = "0.2.0"
+version = "0.2.1"
 description = """A port of Apothic Spawners to Horizon: a configurable spawner block with
 its own block entity (delays, counts, ranges, health, echoing, ignore flags, redstone control,
 no-AI, silent, youthful, burning), modifier items with their quartz inverses, spawn-egg

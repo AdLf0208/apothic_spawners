@@ -322,32 +322,153 @@ mod tests {
     }
 
     #[test]
-    fn forward_modifiers_match_the_recipe_table() {
+    fn every_modifier_changes_exactly_one_stat_by_its_upstream_delta() {
+        // `ASRecipeProvider`'s whole table: one item per stat, applied to the
+        // defaults. Each row names the only field that may differ.
+        let cases: [(&str, Stats); 16] = [
+            (
+                "minecraft:sugar",
+                Stats {
+                    min_delay: 190,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:clock",
+                Stats {
+                    max_delay: 780,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:fermented_spider_eye",
+                Stats {
+                    spawn_count: 6,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:ghast_tear",
+                Stats {
+                    max_nearby: 8,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:prismarine_crystals",
+                Stats {
+                    player_range: 20,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:piston",
+                Stats {
+                    spawn_range: 6,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:pointed_dripstone",
+                Stats {
+                    initial_health: 0.95,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:echo_shard",
+                Stats {
+                    echoing: 1,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:nether_star",
+                Stats {
+                    ignore_players: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:conduit",
+                Stats {
+                    ignore_conditions: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:comparator",
+                Stats {
+                    redstone_control: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:soul_lantern",
+                Stats {
+                    ignore_light: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:chorus_fruit",
+                Stats {
+                    no_ai: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:golden_dandelion",
+                Stats {
+                    youthful: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:campfire",
+                Stats {
+                    burning: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "minecraft:white_wool",
+                Stats {
+                    silent: true,
+                    ..Default::default()
+                },
+            ),
+        ];
+        for (item, expected) in cases {
+            let forward =
+                change_for(item, None).unwrap_or_else(|| panic!("{item} is not a modifier"));
+            let mut stats = Stats::default();
+            assert!(apply(&mut stats, forward), "{item} changed nothing");
+            assert_eq!(stats, expected, "{item} did not apply its upstream delta");
+            // Quartz in the offhand applies the inverse and returns the stat
+            // to its default (no bound is reached from a default).
+            let inverse = change_for(item, Some("minecraft:quartz"))
+                .unwrap_or_else(|| panic!("{item} has no inverse"));
+            assert!(
+                apply(&mut stats, inverse),
+                "{item}'s inverse changed nothing"
+            );
+            assert_eq!(
+                stats,
+                Stats::default(),
+                "{item}'s inverse did not restore the default"
+            );
+        }
+    }
+
+    #[test]
+    fn a_boolean_modifier_that_already_holds_its_value_is_a_no_op() {
         let mut stats = Stats::default();
-        assert!(apply(
-            &mut stats,
-            change_for("minecraft:sugar", None).unwrap()
-        ));
-        assert_eq!(stats.min_delay, 190);
-        assert!(apply(
-            &mut stats,
-            change_for("minecraft:clock", None).unwrap()
-        ));
-        assert_eq!(stats.max_delay, 780);
-        assert!(apply(
-            &mut stats,
-            change_for("minecraft:fermented_spider_eye", None).unwrap()
-        ));
-        assert_eq!(stats.spawn_count, 6);
-        assert!(apply(
-            &mut stats,
-            change_for("minecraft:nether_star", None).unwrap()
-        ));
-        assert!(stats.ignore_players);
-        assert!(!apply(
-            &mut stats,
-            change_for("minecraft:nether_star", None).unwrap()
-        ));
+        assert!(apply(&mut stats, Change::NoAi(true)));
+        assert!(!apply(&mut stats, Change::NoAi(true)));
+        assert!(stats.no_ai);
+        assert!(apply(&mut stats, Change::NoAi(false)));
+        assert!(!stats.no_ai);
     }
 
     #[test]

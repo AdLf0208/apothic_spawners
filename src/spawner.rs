@@ -205,6 +205,41 @@ fn namespaced(id: &str) -> String {
     }
 }
 
+/// A vanilla spawner's saved settings, read the way `BaseSpawner` stores them:
+/// the mob in `SpawnData.entity.id`, the short `MinSpawnDelay`-family keys and
+/// the `Delay` countdown.
+#[derive(Clone, Debug, PartialEq)]
+struct VanillaSpawner {
+    mob: Option<String>,
+    stats: Stats,
+    delay: i32,
+}
+
+/// Decode a vanilla spawner's block entity data onto our stats.
+fn decode_vanilla_spawner(nbt: &Tag) -> VanillaSpawner {
+    let mob = nbt
+        .get("SpawnData")
+        .and_then(|spawn| spawn.get("entity"))
+        .and_then(|entity| entity.get("id"))
+        .and_then(|id| match id {
+            Tag::String(id) => Some(namespaced(&id.to_string_lossy())),
+            _ => None,
+        });
+    VanillaSpawner {
+        mob,
+        stats: Stats {
+            min_delay: int(nbt, "MinSpawnDelay").unwrap_or(DEFAULT_MIN_DELAY),
+            max_delay: int(nbt, "MaxSpawnDelay").unwrap_or(DEFAULT_MAX_DELAY),
+            spawn_count: int(nbt, "SpawnCount").unwrap_or(DEFAULT_SPAWN_COUNT),
+            max_nearby: int(nbt, "MaxNearbyEntities").unwrap_or(DEFAULT_MAX_NEARBY),
+            player_range: int(nbt, "RequiredPlayerRange").unwrap_or(DEFAULT_PLAYER_RANGE),
+            spawn_range: int(nbt, "SpawnRange").unwrap_or(DEFAULT_SPAWN_RANGE),
+            ..Stats::default()
+        },
+        delay: int(nbt, "Delay").unwrap_or_default(),
+    }
+}
+
 /// The held stack of the other hand, for the inverse-modifier catalyst.
 fn offhand_item(host: &mut dyn ServerHost, player: u128) -> Option<String> {
     let place = ItemPlace::PlayerHand {
@@ -242,29 +277,8 @@ fn vanilla_spawner_data(host: &mut dyn ServerHost, pos: [i32; 3]) -> Option<(Str
     let level = host.level(host.dimension())?;
     let entity = host.block_entity(level, pos)?;
     let data = entity.data(&*host)?;
-    let nbt = Tag::Compound(data);
-    let mob = nbt
-        .get("SpawnData")
-        .and_then(|spawn| spawn.get("entity"))
-        .and_then(|entity| entity.get("id"))
-        .and_then(|id| match id {
-            Tag::String(id) => Some(namespaced(&id.to_string_lossy())),
-            _ => None,
-        });
-    let stats = Stats {
-        min_delay: int(&nbt, "MinSpawnDelay").unwrap_or(DEFAULT_MIN_DELAY),
-        max_delay: int(&nbt, "MaxSpawnDelay").unwrap_or(DEFAULT_MAX_DELAY),
-        spawn_count: int(&nbt, "SpawnCount").unwrap_or(DEFAULT_SPAWN_COUNT),
-        max_nearby: int(&nbt, "MaxNearbyEntities").unwrap_or(DEFAULT_MAX_NEARBY),
-        player_range: int(&nbt, "RequiredPlayerRange").unwrap_or(DEFAULT_PLAYER_RANGE),
-        spawn_range: int(&nbt, "SpawnRange").unwrap_or(DEFAULT_SPAWN_RANGE),
-        ..Stats::default()
-    };
-    Some((
-        mob.unwrap_or_default(),
-        stats,
-        int(&nbt, "Delay").unwrap_or_default(),
-    ))
+    let saved = decode_vanilla_spawner(&Tag::Compound(data));
+    Some((saved.mob.unwrap_or_default(), saved.stats, saved.delay))
 }
 
 /// The saved data our spawner item carries: every stat plus the mob and delay.
@@ -680,7 +694,10 @@ impl BlockPart for SpawnerPart {
         if let Tag::Compound(map) = saved {
             data = map;
         }
-        let _ = entity.replace_data(host, data);
+        // A refused write must not spend the player's item.
+        if !matches!(entity.replace_data(host, data), Ok(true)) {
+            return None;
+        }
         if consume(host, click.player, click.hand, stack) {
             host.block_entity_sync(click.pos);
         }
@@ -705,32 +722,11 @@ impl BlockPart for SpawnerPart {
         }
         let entity = host.block_entity(level, event.pos)?;
         let data = entity.data(&*host)?;
-        let nbt = Tag::Compound(data);
-        let mob = nbt
-            .get("SpawnData")
-            .and_then(|spawn| spawn.get("entity"))
-            .and_then(|entity| entity.get("id"))
-            .and_then(|id| match id {
-                Tag::String(id) => Some(namespaced(&id.to_string_lossy())),
-                _ => None,
-            });
-        let stats = Stats {
-            min_delay: int(&nbt, "MinSpawnDelay").unwrap_or(DEFAULT_MIN_DELAY),
-            max_delay: int(&nbt, "MaxSpawnDelay").unwrap_or(DEFAULT_MAX_DELAY),
-            spawn_count: int(&nbt, "SpawnCount").unwrap_or(DEFAULT_SPAWN_COUNT),
-            max_nearby: int(&nbt, "MaxNearbyEntities").unwrap_or(DEFAULT_MAX_NEARBY),
-            player_range: int(&nbt, "RequiredPlayerRange").unwrap_or(DEFAULT_PLAYER_RANGE),
-            spawn_range: int(&nbt, "SpawnRange").unwrap_or(DEFAULT_SPAWN_RANGE),
-            ..Stats::default()
-        };
+        let saved = decode_vanilla_spawner(&Tag::Compound(data));
         let mut carried = Tag::Compound(Compound::new());
-        write_stats(&mut carried, &stats);
-        set(
-            &mut carried,
-            DELAY,
-            Tag::Int(int(&nbt, "Delay").unwrap_or_default()),
-        );
-        if let Some(mob) = mob {
+        write_stats(&mut carried, &saved.stats);
+        set(&mut carried, DELAY, Tag::Int(saved.delay));
+        if let Some(mob) = saved.mob {
             set(&mut carried, MOB, Tag::String(mob.as_str().into()));
         }
         if let Some(air) = host
@@ -1037,6 +1033,43 @@ mod tests {
         assert_eq!(read_stats(&back), Stats::default());
         assert_eq!(int(&back, DELAY), Some(7));
         assert_eq!(string(&back, MOB).as_deref(), Some("minecraft:skeleton"));
+    }
+
+    #[test]
+    fn a_vanilla_spawners_saved_data_decodes_onto_our_stats() {
+        // BaseSpawner stores the short keys; SpawnData nests the entity's id.
+        let mut entity = Compound::new();
+        entity.insert("id".into(), Tag::String("zombie".into()));
+        let mut spawn = Compound::new();
+        spawn.insert("entity".into(), Tag::Compound(entity));
+        let mut map = Compound::new();
+        map.insert("SpawnData".into(), Tag::Compound(spawn));
+        map.insert("MinSpawnDelay".into(), Tag::Short(300));
+        map.insert("MaxSpawnDelay".into(), Tag::Short(900));
+        map.insert("SpawnCount".into(), Tag::Short(3));
+        map.insert("MaxNearbyEntities".into(), Tag::Short(8));
+        map.insert("RequiredPlayerRange".into(), Tag::Short(24));
+        map.insert("SpawnRange".into(), Tag::Short(5));
+        map.insert("Delay".into(), Tag::Short(42));
+        let saved = decode_vanilla_spawner(&Tag::Compound(map));
+        assert_eq!(saved.mob.as_deref(), Some("minecraft:zombie"));
+        assert_eq!(saved.stats.min_delay, 300);
+        assert_eq!(saved.stats.max_delay, 900);
+        assert_eq!(saved.stats.spawn_count, 3);
+        assert_eq!(saved.stats.max_nearby, 8);
+        assert_eq!(saved.stats.player_range, 24);
+        assert_eq!(saved.stats.spawn_range, 5);
+        assert_eq!(saved.delay, 42);
+        // A bare spawner reads vanilla defaults and names no mob.
+        let empty = decode_vanilla_spawner(&Tag::Compound(Compound::new()));
+        assert_eq!(
+            empty,
+            VanillaSpawner {
+                mob: None,
+                stats: Stats::default(),
+                delay: 0,
+            }
+        );
     }
 
     #[test]
