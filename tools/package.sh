@@ -9,7 +9,7 @@
 set -euo pipefail
 
 PORT=$(cd "$(dirname "$0")/.." && pwd)
-HORIZON=${HORIZON:-${CAMPAIGN_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}/ports/_shared/pins/horizon-1d63e0a}
+HORIZON=${HORIZON:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/pins/horizon-1d63e0a}
 LOGS=$PORT/target/ladder
 mkdir -p "$LOGS"
 cd "$PORT"
