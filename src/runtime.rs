@@ -1797,8 +1797,8 @@ Entity Despawn Delay = 99999
     fn dark_enough_follows_vanillas_sky_block_and_dimension_limits() {
         // The sky roll (next_int_bound(32)) gates the sky light before the
         // dimension's brightness sample.
-        assert!(!dark_enough(8, 0, 0, false, 0, 7, 7));
-        assert!(dark_enough(8, 0, 0, false, 0, 7, 8));
+        assert!(!dark_enough(8, 0, 0, false, 0, 12, 7));
+        assert!(dark_enough(8, 0, 0, false, 0, 12, 8));
         // The dimension's block-light limit rejects a torch-lit spot when 0.
         assert!(!dark_enough(0, 1, 0, false, 0, 7, 0));
         assert!(dark_enough(0, 1, 0, false, 15, 7, 0));
