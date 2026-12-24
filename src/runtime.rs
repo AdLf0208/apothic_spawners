@@ -558,8 +558,29 @@ pub fn refuses_teleport(no_ai: bool, movable: bool) -> bool {
 /// at `ee172b7`), used by a spawner (`Reason::Spawner`) to gate a spawn on
 /// darkness.
 pub fn is_light_rule_monster(kind: &str) -> bool {
-    let _ = kind;
-    false
+    matches!(
+        kind,
+        "minecraft:bogged"
+            | "minecraft:cave_spider"
+            | "minecraft:creeper"
+            | "minecraft:enderman"
+            | "minecraft:evoker"
+            | "minecraft:giant"
+            | "minecraft:illusioner"
+            | "minecraft:ravager"
+            | "minecraft:skeleton"
+            | "minecraft:spider"
+            | "minecraft:vex"
+            | "minecraft:vindicator"
+            | "minecraft:warden"
+            | "minecraft:witch"
+            | "minecraft:wither"
+            | "minecraft:wither_skeleton"
+            | "minecraft:zombie"
+            | "minecraft:zombie_horse"
+            | "minecraft:zombie_villager"
+            | "minecraft:creaking"
+    )
 }
 
 /// `Monster.isDarkEnoughToSpawn` (`spawn_rules.rs:315-338`): `sky_roll` is the
@@ -575,16 +596,14 @@ pub fn dark_enough(
     light_threshold: i32,
     sky_roll: i32,
 ) -> bool {
-    let _ = (
-        sky,
-        block,
-        sky_darken,
-        thundering,
-        block_light_limit,
-        light_threshold,
-        sky_roll,
-    );
-    true
+    if sky > sky_roll {
+        return false;
+    }
+    if block_light_limit < 15 && block > block_light_limit {
+        return false;
+    }
+    let darken = if thundering { 10 } else { sky_darken };
+    block.max(sky - darken) <= light_threshold
 }
 
 /// Whether the spawner's stats let a candidate past the spawn-condition check
@@ -597,8 +616,7 @@ pub fn passes_spawn_conditions(
     ignore_light: bool,
     dark: bool,
 ) -> bool {
-    let _ = (kind, ignore_conditions, ignore_light, dark);
-    true
+    ignore_conditions || ignore_light || !is_light_rule_monster(kind) || dark
 }
 
 /// How far from a splitting parent its children may join: a cube's half width

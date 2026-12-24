@@ -25,6 +25,7 @@ use mod_api::{EntityTickPreEvent, EquipmentSlot, ExplosionDetonateEvent, Explosi
 use mod_api::{ExplosionSettings, FinalizeSpawnEvent, Flow, Hand, Host, HostSide, HostTransaction};
 use mod_api::{Identifier, InteractionResult, ItemDisplayContext, ItemDrop, ItemPart, ItemPlace};
 use mod_api::{ItemResource, ItemStack, ItemTooltipEvent, LevelHost, LevelRef, LevelSide};
+use mod_api::LightLayer;
 use mod_api::{LivingDropsEvent, LivingExperienceDropEvent, LoopContext, LootDropsEvent};
 use mod_api::{MobDespawnEvent, MobSplitEvent, OnBlockPlacedByEvent, OnDestroyedByPlayerEvent};
 use mod_api::{RandomSource, RegisterConfigsEvent, Registrar, ServerHost, SpawnReason};
@@ -34,8 +35,9 @@ use crate::runtime::{ARMED, ASConfig, CONFIG_FILE, DEFAULT_CONFIG_TEXT, DEFAULT_
 use crate::runtime::{DEFAULT_MAX_NEARBY, DEFAULT_MIN_DELAY, DEFAULT_PLAYER_RANGE};
 use crate::runtime::{DEFAULT_SPAWN_COUNT, DEFAULT_SPAWN_RANGE, MOD_ID, MOVABLE_TAG, PendingSplit};
 use crate::runtime::{SPAWNER_SPAWNED_TAG, STABLE, Stats, activated, apply, banned, change_for};
-use crate::runtime::{claims_split_child, despawn_denied, display_egg, echoed_experience};
-use crate::runtime::{echoing_level, echoing_rolls, echoing_tag, extra_silk_damage};
+use crate::runtime::{claims_split_child, dark_enough, despawn_denied, display_egg};
+use crate::runtime::{echoed_experience, echoing_level, echoing_rolls, echoing_tag};
+use crate::runtime::{extra_silk_damage, is_light_rule_monster, passes_spawn_conditions};
 use crate::runtime::{harvests_spawner, health_for, in_spawn_area, movable, next_delay};
 use crate::runtime::{parse_config, refuses_teleport, silk_damage, spin_degrees_per_tick};
 use crate::runtime::{spin_delay, spin_phase, split_propagates};
@@ -864,6 +866,54 @@ fn apply_spawned(host: &mut dyn ServerHost, entity: mod_api::EntityRef, stats: &
     }
 }
 
+/// `Monster.isDarkEnoughToSpawn` from the pin's own light reads at `target`:
+/// the sky and block light layers, the level's sky darken and thundering state,
+/// and the dimension's `monster_spawn_light_level` and block-light limit.
+fn dark_at(host: &mut dyn ServerHost, level: LevelRef, target: [i32; 3]) -> Option<bool> {
+    let sky = level.brightness(&*host, LightLayer::Sky, target)?;
+    let block = level.brightness(&*host, LightLayer::Block, target)?;
+    let sky_darken = level.get_sky_darken(&*host)?;
+    let thundering = level.is_thundering(&*host).unwrap_or(false);
+    let dim = level.dimension_type(&*host)?;
+    let (low, high) = dim.monster_spawn_light_level?;
+    let (sky_roll, threshold) = level.with_random(&mut *host, |random| {
+        let span = (high - low + 1).max(1);
+        (
+            random.next_int_bound(32).unwrap_or(0),
+            low + random.next_int_bound(span).unwrap_or(0),
+        )
+    })?;
+    Some(dark_enough(
+        sky,
+        block,
+        sky_darken,
+        thundering,
+        dim.monster_spawn_block_light_limit,
+        threshold,
+        sky_roll,
+    ))
+}
+
+/// `ApothSpawnerTile.checkSpawnPositionSpawner` / `checkSpawnRules` for one
+/// candidate: `ignore_conditions` skips the condition check, `ignore_light`
+/// skips its light half, and a species outside the light-rule table has no
+/// check at this pin. An unreadable light level does not block a spawn.
+fn spawn_conditions_allow(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    stats: &Stats,
+    mob: &str,
+    target: [i32; 3],
+) -> bool {
+    if stats.ignore_conditions || stats.ignore_light || !is_light_rule_monster(mob) {
+        return true;
+    }
+    let Some(dark) = dark_at(host, level, target) else {
+        return true;
+    };
+    passes_spawn_conditions(mob, false, false, dark)
+}
+
 /// One server tick of our spawner: the instability countdown first, then the
 /// stats-gated spawn loop. True when the saved data changed.
 fn tick(host: &mut dyn ServerHost, pos: [i32; 3], saved: &mut Tag) -> bool {
@@ -967,6 +1017,9 @@ fn tick(host: &mut dyn ServerHost, pos: [i32; 3], saved: &mut Tag) -> bool {
                 .unwrap_or(false)
         });
         if !clear {
+            continue;
+        }
+        if !spawn_conditions_allow(host, level, &stats, &mob, target) {
             continue;
         }
         let at = [

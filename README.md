@@ -1,8 +1,9 @@
 # Apothic Spawners for Horizon
 
 A clean-room Rust rewrite of [Apothic Spawners](https://github.com/Shadows-of-Fire/Apothic-Spawners)
-2.0.1 (MIT) for Horizon at pin `c666da0ce8ba97d5542e9d321d40f9df10455e29`
-(horizon-mixins `4b21053b…`, launcher 0.2.114, `package_format` 6, `content_api` "0.2").
+2.0.1 (MIT) for Horizon at pin `ee172b7b26ebc080a62d0914363e5e3c4de68c84`
+(horizon-mixins `4b21053b…`, launcher 0.2.123, game 26.4.1, `package_format` 6,
+`content_api` "0.2").
 
 This is one flat SDK-v2 `.hmod`: `horizon-mod.toml` + `Cargo.toml` + `src/` (the
 `impl mod_api::Hooks` and its Parts) + `assets/` and `data/` (the carried
@@ -67,11 +68,14 @@ both.
   enderman/shulker teleport, `/tp` and `/spreadplayers`; a tagged AI mob or a
   non-mob carrying the flag still moves; and a slime's split passes the flag
   to its children.
+- `ignore_conditions`/`ignore_light`: the spawner checks vanilla's light-based
+  monster spawn rule (`Monster.isDarkEnoughToSpawn` via the pin's light reads)
+  and the two stats bypass it — `ignore_light` the light check alone,
+  `ignore_conditions` the whole condition check.
 
 ## Not ported
 
-`ignore_conditions`/`ignore_light` are stored but inert (the pin's spawn helpers
-do not run vanilla spawn-rule checks); the movable rule's travel half (a no-AI
+The movable rule's travel half (a no-AI
 mob moving on its own input) has no pin surface (no move-input read or travel
 call); the advancement tree is `blocked(no-advancement-trigger-registration)`
 (the pin's data validator rejects a mod's trigger id in `minecraft:trigger_type`,
@@ -95,8 +99,9 @@ runs `cargo horizon-mod check` and `fits`, and runs `tools/e2e.sh` plus its
 inverted `SELFTEST` leg. Do not run cargo on the dev host (the local-build guard
 refuses it).
 
-Minecraft assets come only from `26.3.zip` and the prepared root
-`/home/adlf/Desktop/horizon/.local/horizon-client/26.3`.
+Minecraft assets come only from the prepared 26.4.1 root
+(`~/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-24-ee172b7/.local/horizon-client/26.4.1`
+or the workflow-prepared root); `26.3.zip` is the ATM10 pack manifest, not assets.
 
 ## Licence
 
