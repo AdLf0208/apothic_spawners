@@ -575,7 +575,15 @@ pub fn dark_enough(
     light_threshold: i32,
     sky_roll: i32,
 ) -> bool {
-    let _ = (sky, block, sky_darken, thundering, block_light_limit, light_threshold, sky_roll);
+    let _ = (
+        sky,
+        block,
+        sky_darken,
+        thundering,
+        block_light_limit,
+        light_threshold,
+        sky_roll,
+    );
     true
 }
 
@@ -1732,14 +1740,39 @@ Entity Despawn Delay = 99999
         // Monster.isDarkEnoughToSpawn (sky 15 > the 0..31 roll, brightness 15 > 7).
         let dark = dark_enough(15, 0, 0, false, 0, 7, 0);
         assert!(!dark, "daylight must fail the monster light rule");
-        assert!(!passes_spawn_conditions("minecraft:zombie", false, false, dark));
-        assert!(passes_spawn_conditions("minecraft:zombie", true, false, dark));
-        assert!(passes_spawn_conditions("minecraft:zombie", false, true, dark));
+        assert!(!passes_spawn_conditions(
+            "minecraft:zombie",
+            false,
+            false,
+            dark
+        ));
+        assert!(passes_spawn_conditions(
+            "minecraft:zombie",
+            true,
+            false,
+            dark
+        ));
+        assert!(passes_spawn_conditions(
+            "minecraft:zombie",
+            false,
+            true,
+            dark
+        ));
         // At midnight (sky 0) the default stats let the same zombie through.
         assert!(dark_enough(0, 0, 0, false, 0, 7, 0));
-        assert!(passes_spawn_conditions("minecraft:zombie", false, false, true));
+        assert!(passes_spawn_conditions(
+            "minecraft:zombie",
+            false,
+            false,
+            true
+        ));
         // A pig has no monster light rule.
-        assert!(passes_spawn_conditions("minecraft:pig", false, false, false));
+        assert!(passes_spawn_conditions(
+            "minecraft:pig",
+            false,
+            false,
+            false
+        ));
     }
 
     #[test]
