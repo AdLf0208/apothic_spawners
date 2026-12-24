@@ -586,7 +586,6 @@ pub fn is_light_rule_monster(kind: &str) -> bool {
 /// `Monster.isDarkEnoughToSpawn` (`spawn_rules.rs:315-338`): `sky_roll` is the
 /// level random's `next_int_bound(32)` draw and `light_threshold` is a sample
 /// of the dimension's `monster_spawn_light_level` uniform range.
-#[expect(clippy::too_many_arguments, reason = "vanilla's seven light inputs")]
 pub fn dark_enough(
     sky: i32,
     block: i32,
