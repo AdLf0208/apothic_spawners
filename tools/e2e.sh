@@ -1682,9 +1682,9 @@ ctl command "kill @e[type=!minecraft:player]"
 ctl command "time set 6000"
 ctl fill -8 99 -8 8 99 8 minecraft:bedrock
 ctl fill -8 100 -8 8 106 8 minecraft:air
-ctl tp 0.5 100 6.5
+ctl tp 0.5 100 4.5
 ctl wait 10
-ctl look-at block 0 100 0
+ctl look-at 0 100 0
 ctl setblock 0 100 0 apothic_spawners:spawner
 ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",min_delay:20,max_delay:21,delay:1,spawn_count:2,max_nearby:32,player_range:100,spawn_range:0,ignore_conditions:0b,ignore_light:0b,redstone_control:0b}"
 ctl wait 140
