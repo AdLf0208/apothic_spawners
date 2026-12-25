@@ -438,12 +438,15 @@ fi
 [ "$from_800" -gt "$SPIN_MIN" ] || fail "delay 800 drew no turn over 227 ticks: $from_800 pixels differ (min $SPIN_MIN)"
 ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",min_delay:200,max_delay:800,redstone_control:0b,delay:2000}"
 
+# The setup spawns in this script set ignore_light:1b so they do not depend on
+# vanilla's random darkness roll (which refuses ~47% of surface candidates at
+# midnight); the spawn-light rule itself is tested in the ignore phase below.
 if [ "$COUNTERFACTUAL" = 1 ]; then
     echo "== counterfactual: default stats =="
-    ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",delay:1}"
+    ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",delay:1,ignore_light:1b}"
 else
     echo "== the configured stats (modifier items are covered by the runtime tests) =="
-    ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",min_delay:190,max_delay:800,no_ai:1b,silent:1b,youthful:1b,burning:1b,ignore_players:1b,initial_health:0.9f,delay:1}"
+    ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",min_delay:190,max_delay:800,no_ai:1b,silent:1b,youthful:1b,burning:1b,ignore_players:1b,initial_health:0.9f,ignore_light:1b,delay:1}"
 fi
 
 if [ "$NEGATIVE" = 1 ]; then
@@ -1285,7 +1288,7 @@ ctl fill 134 99 -6 146 99 6 minecraft:stone
 ctl setblock 0 100 0 apothic_spawners:spawner
 # spawn_count 4: each spawn attempt may draw a target whose two block spaces
 # are occupied by the floor, so one attempt can miss; four make a miss rare.
-ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",delay:1,no_ai:1b,spawn_count:4,max_nearby:1}"
+ctl command "data merge block 0 100 0 {mob:\"minecraft:zombie\",delay:1,no_ai:1b,ignore_light:1b,spawn_count:4,max_nearby:1}"
 ctl command "tp @s 0.5 100 3.5"
 ctl wait 40
 ctl command "data merge block 0 100 0 {delay:2000}"
@@ -1440,7 +1443,7 @@ ctl wait 10
 # 1. The spawner stamps the flag on the no-AI mob it makes.
 ctl command "time set midnight"
 ctl setblock 0 101 0 apothic_spawners:spawner
-ctl command "data merge block 0 101 0 {mob:\"minecraft:zombie\",delay:1,no_ai:1b,spawn_count:4,max_nearby:1,spawn_range:1}"
+ctl command "data merge block 0 101 0 {mob:\"minecraft:zombie\",delay:1,no_ai:1b,ignore_light:1b,spawn_count:4,max_nearby:1,spawn_range:1}"
 stamped=""
 for stamp_attempt in 1 2 3 4; do
     ctl wait 60
