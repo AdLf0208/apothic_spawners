@@ -1556,8 +1556,19 @@ ai_pos=$(entity_value '@e[type=minecraft:zombie,tag=probe.ai,limit=1]' Pos)
 plain_pos=$(entity_value '@e[type=minecraft:zombie,tag=probe.plain,limit=1]' Pos)
 stand_pos=$(entity_value '@e[type=minecraft:armor_stand,tag=apotheosis.movable,limit=1]' Pos)
 control_pos=$(entity_value '@e[type=minecraft:armor_stand,tag=!apotheosis.movable,limit=1]' Pos)
+# The AI zombie walks after its tp (a wander of 2-3 blocks in a few ticks is
+# normal), so its read compares the distance to the target (0, 14) against
+# the distance to its start (0, 6): refused it stays nearer its start, moved
+# it stays nearer the target.
+closer_to() { # "[x, y, z]" tx tz sx sz -> yes when nearer (tx,tz) than (sx,sz)
+    local pos=$1 x z
+    x=$(printf '%s' "$pos" | sed 's/[][]//g; s/d//g' | cut -d, -f1)
+    z=$(printf '%s' "$pos" | sed 's/[][]//g; s/d//g' | cut -d, -f3)
+    awk -v x="$x" -v z="$z" -v tx="$2" -v tz="$3" -v sx="$4" -v sz="$5" \
+        'BEGIN { exit !((x-tx)^2 + (z-tz)^2 < (x-sx)^2 + (z-sz)^2) }' && echo yes || echo no
+}
 noai_kept=$(horiz_near "$noai_pos" -8 6)
-ai_moved=$(horiz_near "$ai_pos" 0 14)
+ai_moved=$(closer_to "$ai_pos" 0 14 0 6)
 plain_moved=$(horiz_near "$plain_pos" 8 14)
 stand_moved=$(horiz_near "$stand_pos" -12 14)
 control_moved=$(horiz_near "$control_pos" 12 14)
@@ -1657,7 +1668,9 @@ spread_control_pos=$(entity_value '@e[type=minecraft:armor_stand,tag=probe.sprea
 # again (bounded) rather than call that a failure.
 for attempt in 1 2 3 4; do
     spread_kept=$(horiz_near "$spread_pos" 28 0)
-    spread_control_in=$(spread_in_box "$spread_control_pos" 40 0 10)
+    # maxRange 10 around 40, 0 in block centres: a spread to the block at
+    # x = 50 lands at 50.5, so the box allows the half-block centre offset.
+    spread_control_in=$(spread_in_box "$spread_control_pos" 40 0 10.5)
     spread_control_moved=$(spread_left_start "$spread_control_pos" 32 0)
     [ "$spread_control_moved" = yes ] && break
     echo "control stand landed on its old spot (attempt $attempt): spreading again"
