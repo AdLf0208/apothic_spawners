@@ -883,10 +883,6 @@ fn dark_at(host: &mut dyn ServerHost, level: LevelRef, target: [i32; 3]) -> Opti
             low + random.next_int_bound(span).unwrap_or(0),
         )
     })?;
-    eprintln!(
-        "[apothic-light-probe] at={target:?} sky={sky} block={block} darken={sky_darken} thunder={thundering} limit={} range=({low},{high}) roll={sky_roll} threshold={threshold}",
-        dim.monster_spawn_block_light_limit
-    );
     Some(dark_enough(
         sky,
         block,

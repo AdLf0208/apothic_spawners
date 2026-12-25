@@ -1267,6 +1267,11 @@ ctl wait 10
 # spawned (one chunk was not enough: a mob in the neighbouring one never ran
 # its despawn check, runs 50731675895/50736088582).
 ctl command "forceload add -16 -16 16 16"
+# By this phase the e2e clock has drifted into daylight; vanilla's monster
+# light rule (now enforced unless ignore_light/ignore_conditions is set)
+# correctly refuses a zombie spawn under noon sky, so set the time back to
+# midnight for this pre-existing despawn probe.
+ctl command "time set midnight"
 ctl fill 134 99 -6 146 99 6 minecraft:stone
 ctl setblock 0 100 0 apothic_spawners:spawner
 # spawn_count 4: each spawn attempt may draw a target whose two block spaces
