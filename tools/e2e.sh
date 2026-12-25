@@ -460,9 +460,18 @@ if [ "$NEGATIVE" = 1 ]; then
 fi
 
 echo "== a fast countdown spawns the configured mobs =="
-ctl command "data merge block 0 100 0 {delay:1}"
-ctl wait 80
-spawned=$(zombies)
+# Vanilla's monster light rule rolls nextInt(32) against the sky light for
+# each candidate, so a due tick at midnight on the surface misses all four
+# candidates ~5% of the time (0.469^4): re-arm the countdown a few times
+# (bounded) rather than call one unlucky roll a failure.
+spawned=0
+for spawn_attempt in 1 2 3 4; do
+    ctl command "data merge block 0 100 0 {delay:1}"
+    ctl wait 60
+    spawned=$(zombies)
+    [ "$spawned" -ge 1 ] && break
+    echo "no zombie after spawn attempt $spawn_attempt; re-arming the spawner"
+done
 echo "zombies: $spawned"
 [ "$spawned" -ge 1 ] || fail "the spawner spawned no zombie after its countdown"
 if [ "$COUNTERFACTUAL" = 1 ]; then
@@ -1429,11 +1438,18 @@ ctl tp 0.5 100 3.5
 ctl wait 10
 
 # 1. The spawner stamps the flag on the no-AI mob it makes.
+ctl command "time set midnight"
 ctl setblock 0 101 0 apothic_spawners:spawner
 ctl command "data merge block 0 101 0 {mob:\"minecraft:zombie\",delay:1,no_ai:1b,spawn_count:4,max_nearby:1,spawn_range:1}"
-ctl wait 60
-ctl command "data merge block 0 101 0 {delay:2000}"
-stamped=$(entity_value '@e[type=minecraft:zombie,tag=apothic_spawners.spawner_spawned,limit=1]' Tags)
+stamped=""
+for stamp_attempt in 1 2 3 4; do
+    ctl wait 60
+    ctl command "data merge block 0 101 0 {delay:2000}"
+    stamped=$(entity_value '@e[type=minecraft:zombie,tag=apothic_spawners.spawner_spawned,limit=1]' Tags)
+    echo "$stamped" | grep -q 'apothic_spawners.spawner_spawned' && break
+    echo "no spawner zombie after stamp attempt $stamp_attempt; re-arming the spawner"
+    ctl command "data merge block 0 101 0 {delay:1}"
+done
 echo "spawner-spawned zombie tags: ${stamped:-none}"
 echo "$stamped" | grep -q 'apotheosis.movable' || fail "the spawner's no-AI mob is not stamped movable: ${stamped:-none}"
 
