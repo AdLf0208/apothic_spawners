@@ -7,19 +7,29 @@
 # (`src/lib.rs` the one `impl Hooks`, `src/spawner.rs` its Parts,
 # `src/runtime.rs` the pure rules carried from the previous slice).
 #
-# Licence: the code is MIT (upstream), but the carried assets are All Rights
-# Reserved upstream -> effective rank 4, local-only forever, never published.
+# Licence: the port code is MIT, as upstream is (Copyright (c) 2024-2025
+# Stormraven Studios, LLC). Upstream reserves its art (LICENSE_ASSETS), so no
+# upstream art is shipped: the carried JSON is the campaign's own or the
+# mod's data, and textures resolve from the game at runtime. See LICENSE.
 id = "apothic_spawners"
 name = "Apothic Spawners"
-version = "0.2.0"
+version = "0.2.18"
 description = """A port of Apothic Spawners to Horizon: a configurable spawner block with
 its own block entity (delays, counts, ranges, health, echoing, ignore flags, redstone control,
 no-AI, silent, youthful, burning), modifier items with their quartz inverses, spawn-egg
-setting, the silk-touch drop that keeps the stats, the in-place vanilla-spawner bridge, and
-the unstable detonation a blown-up spawner starts (a 60-tick countdown, then a radius-8 blast,
-a cluster of the contained mob and the unstable loot table). What upstream replaces (the
-vanilla spawner block entity) cannot be replaced by a content mod, so the vanilla block stays
-vanilla until converted."""
+setting, the silk-touch drop that keeps the stats, the in-place vanilla-spawner bridge, the
+unstable detonation a blown-up spawner starts (a 60-tick countdown, then a radius-8 blast,
+a cluster of the contained mob and the unstable loot table), and the spinning display of
+the contained mob's spawn egg inside the spawner (the game's own item model, resolved at
+runtime), and the capturing enchantment (a mob killed by
+a weapon carrying it may drop its spawn egg), and the spawner item's own stat
+tooltip (its saved stats listed under Shift), and the modifier items' own
+tooltips (the stat they change, its declared bounds and the offhand inverse),
+and its config file (the silk-touch level and wear of a spawner harvest, empty
+drops, and how long spawner-spawned mobs are kept from despawning). What
+upstream replaces (the vanilla spawner block
+entity) cannot be replaced by a content mod, so the vanilla block stays vanilla until
+converted."""
 authors = ["Shadows-of-Fire", "AdLf0208"]
 # The content API: exact and checked. This package ships carried content beside
 # its code, so the capability is a real claim.
@@ -28,6 +38,6 @@ side = "both"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+game = "26.4.1"
+horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"

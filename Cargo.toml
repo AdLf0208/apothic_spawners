@@ -1,12 +1,12 @@
 [package]
 # Port of Apothic Spawners 2.0.1 (Shadows-of-Fire/Apothic-Spawners),
-# Minecraft Java 1.21.1 NeoForge; the port targets Horizon 26.3 at the pin in
+# Minecraft Java 1.21.1 NeoForge; the port targets Horizon 26.4.1 at the pin in
 # horizon-mod.toml. Clean-room Rust rewrite from the mod's behaviour
 # (FINDINGS.md).
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "apothic_spawners"
-version = "0.2.0"
+version = "0.2.18"
 edition = "2024"
 license = "MIT"
 description = "Apothic Spawners' configurable spawner for Horizon"

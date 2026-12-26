@@ -1,7 +1,10 @@
 MIT License
 
-Copyright (c) 2026 Horizon Veinminer contributors
-Copyright (c) 2026 Horizon native mod contributors
+Copyright (c) 2024-2025 Stormraven Studios, LLC (Apothic Spawners,
+https://github.com/Shadows-of-Fire/Apothic-Spawners, LICENSE at commit
+a5401df4a80b833b297c398f88a5718bdd47c02a)
+Copyright (c) 2026 Horizon Veinminer contributors (the Horizon port in this
+repository)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,3 +23,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+What this package contains, and under which notice:
+
+- The Rust source under src/ is a clean-room rewrite of Apothic Spawners for
+  Horizon, written by the Horizon Veinminer campaign. It is MIT-licensed, as
+  the upstream mod is.
+- The data files under data/ (advancements, loot tables, tags, the
+  capturing enchantment definition) are the upstream mod's own data,
+  redistributed under the MIT licence above and attributed to its authors.
+- The JSON under assets/ (blockstates, models, lang) is written by the
+  campaign; the models name the game's own models and the lang strings are the
+  port's text.
+
+No upstream art is shipped. Upstream reserves its art assets
+(LICENSE_ASSETS: "All Rights Reserved"), so this port carries zero
+jar-derived texture bytes: every texture it uses is resolved from the
+player's game files at runtime (block and item models by id, the spawner
+display as the contained mob's spawn egg item).

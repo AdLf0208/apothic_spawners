@@ -1,15 +1,15 @@
-# Package receipt — apothic_spawners 0.2.0
+# Package receipt — apothic_spawners 0.2.18
 
 | field | value |
 |---|---|
-| version | `0.2.0` |
+| version | `0.2.18` |
 | file | `apothic_spawners.hmod` |
-| bytes | 29,459 |
-| sha256 | `3c83188c072dcb865022fd99e0298b3fa954aed246eff5ba84bd4ebb56c120ab` |
+| bytes | 70,623 |
+| sha256 | `a54b3cfb34325654f03c794baa32a233a406def6044357da11c692082d69080c` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
-| horizon | `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` |
-| horizon-mixins | `e59da9094f0c2fdda6c627fe9eff22dec6a906f0` |
+| horizon | `ee172b7b26ebc080a62d0914363e5e3c4de68c84` |
+| horizon-mixins | `4b21053b491513f3991272cca1898e39889de06c` |
 
 ## Verification of these exact bytes
 
